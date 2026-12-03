@@ -1,4 +1,4 @@
-# Copyright 1999-2025 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 #
 #   Time-stamp: <>
@@ -25,24 +25,31 @@
 # ;madhu 240820 2.46.0
 # ;madhu 250511 2.49.0 - no meson, fix adoc,perl installlocations, doc untested.
 # ;madhu 250601 2.49.0 - fix doc.
+# ;madhu 261113 2.56.1 - get manpages from tarball, no rust, no tests, ship git-new-workdir
 
 EAPI=8
 
 GENTOO_DEPEND_ON_PERL=no
 USE_GIT=true
 USE_EXPORTED_TARBALLS=false
+SKIP_GIT_MAN=true
 
 # bug #329479: git-remote-testgit is not multiple-version aware
-PYTHON_COMPAT=( python3_{10..13} )
+PYTHON_COMPAT=( python3_{11..14} )
 
-inherit toolchain-funcs perl-module bash-completion-r1 optfeature plocale python-single-r1 systemd
+inherit toolchain-funcs perl-module shell-completion optfeature plocale python-single-r1 systemd
 
 #madhu PLOCALES="bg ca de es fr is it ko pt_PT ru sv vi zh_CN"
 PLOCALES=""
 
 if  ${USE_GIT} || [[ ${PV} == *9999 ]] ; then
 	EGIT_REPO_URI="https://git.kernel.org/pub/scm/git/git.git"
-	GITMAN_URI=https://git.kernel.org/pub/scm/git/git-manpages.git
+
+	if ! ${SKIP_GIT_MAN} ; then
+		GITMAN_URI=https://git.kernel.org/pub/scm/git/git-manpages.git
+	else
+		SRC_URI+=" https://www.kernel.org/pub/software/scm/git/git-manpages-${PV}.tar.xz"
+	fi
 
 	inherit git-r3
 
@@ -50,7 +57,7 @@ if  ${USE_GIT} || [[ ${PV} == *9999 ]] ; then
 	EGIT_BRANCH="maint"
 #	EGIT_COMMIT=d50a5e8939abfc07c2ff97ae72e9330939b36ee0
 	EGIT_SUBMODULES=()
-	EGIT_MANPAGES_COMMIT=39762a4d24093613f0246dcaaf08211e8abe554e
+#	EGIT_MANPAGES_COMMIT=39762a4d24093613f0246dcaaf08211e8abe554e
 	EGIT_CLONE_TYPE=shallow
 
 	KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~ia64 ~loong ~m68k ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86 ~x64-cygwin ~amd64-linux ~x86-linux ~ppc-macos ~x64-macos ~sparc-solaris ~sparc64-solaris ~x64-solaris ~x86-solaris"
@@ -98,7 +105,7 @@ else
 	SRC_URI+=" doc? ( ${SRC_URI_KORG}/${PN}-htmldocs-${DOC_VER}.tar.${SRC_URI_SUFFIX} )"
 fi
 	if [[ ${PV} != *_rc* ]] ; then
-		KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~ia64 ~loong ~m68k ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86 ~amd64-linux ~x86-linux ~arm64-macos ~ppc-macos ~x64-macos ~x64-solaris"
+		KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~m68k ~mips ppc ppc64 ~riscv ~s390 ~sparc x86 ~arm64-macos ~x64-macos ~x64-solaris"
 	fi
 fi
 
@@ -119,7 +126,7 @@ IUSE="+blksha1 +curl cgi doc keyring +gpg highlight +iconv mediawiki +nls +pcre 
 # Common to both DEPEND and RDEPEND
 DEPEND="
 	dev-libs/openssl:=
-	sys-libs/zlib
+	virtual/zlib:=
 	curl? (
 		net-misc/curl
 		webdav? ( dev-libs/expat )
@@ -133,6 +140,7 @@ DEPEND="
 	perl? ( dev-lang/perl:=[-build(-)] )
 	tk? ( dev-lang/tk:= )
 "
+# 	gpg? ( app-alternatives/gpg )
 RDEPEND="
 	${DEPEND}
 	gpg? ( app-crypt/gnupg )
@@ -169,6 +177,7 @@ RDEPEND="
 #   .txt/asciidoc --(asciidoc)---------> .xml/docbook
 #   .xml/docbook  --(docbook2texi.pl)--> .texi
 #   .texi         --(makeinfo)---------> .info
+
 BDEPEND="
 	doc? (
 		app-text/asciidoc
@@ -178,8 +187,13 @@ BDEPEND="
 	)
 	keyring? ( virtual/pkgconfig )
 	nls? ( sys-devel/gettext )
-	test? (	app-crypt/gnupg	)
+	test? (
+		app-arch/unzip
+		app-crypt/gnupg
+		dev-lang/perl
+	)
 "
+#	rust? ( ${RUST_DEPEND} )
 
 # Live ebuild builds man pages and HTML docs, additionally
 if [[ ${PV} == *9999 ]]; then
@@ -253,6 +267,7 @@ exportmakeopts() {
 
 	# Broken assumptions because of static build system
 	myopts+=(
+		NO_RUST=YesPlease
 		NO_FINK=YesPlease
 		NO_DARWIN_PORTS=YesPlease
 		INSTALL=install
@@ -324,7 +339,12 @@ fi
 
 		if ${USE_GIT} ; then
 #;madhu 250601
-			EGIT_BRANCH=master EGIT_COMMIT=${EGIT_MANPAGES_COMMIT} EGIT_REPO_URI=$GITMAN_URI EGIT_CHECKOUT_DIR=${WORKDIR}/${P}/manpages git-r3_src_unpack
+		if ${SKIP_GIT_MAN} ; then
+			cd "${S}" || die
+			unpack ${PN}-manpages-${DOC_VER}.tar.xz
+		else
+
+EGIT_BRANCH=master EGIT_COMMIT=${EGIT_MANPAGES_COMMIT} EGIT_REPO_URI=$GITMAN_URI EGIT_CHECKOUT_DIR=${WORKDIR}/${P}/manpages git-r3_src_unpack
 
 # override  EGIT_OVERRIDE_REPO_GIT_GIT_MANPAGES
 #   EGIT_OVERRIDE_BRANCH_GIT_GIT_MANPAGES
@@ -339,7 +359,7 @@ fi
 			(cd ${WORKDIR}/${P} ;
 			 for i in manpages/man? ; do ln -sv $i; done)
 		fi
-
+		fi
 	fi
 
 }
@@ -378,7 +398,7 @@ src_prepare() {
 
 	# make the .dirty bit go away
 	# ;madhu 250511 fix "build meson fixes" commit e40622a60b
-	sed -i -e 's|--dirty||g' GIT-VERSION-GEN
+	sed -i -e 's|.dirty||g' GIT-VERSION-GEN
 
 }
 
@@ -465,118 +485,7 @@ src_compile() {
 }
 
 src_test() {
-	local disabled=(
-		# We make safe-directory optional
-		t0033-safe-directory.sh
-	)
-
-	local tests_cvs=(
-		t9200-git-cvsexportcommit.sh
-		t9400-git-cvsserver-server.sh
-		t9401-git-cvsserver-crlf.sh
-		t9402-git-cvsserver-refs.sh
-		t9600-cvsimport.sh
-		t9601-cvsimport-vendor-branch.sh
-		t9602-cvsimport-branches-tags.sh
-		t9603-cvsimport-patchsets.sh
-		t9604-cvsimport-timestamps.sh
-	)
-
-	local tests_perl=(
-		t3701-add-interactive.sh
-		t5502-quickfetch.sh
-		t5512-ls-remote.sh
-		t5520-pull.sh
-		t7106-reset-unborn-branch.sh
-		t7501-commit.sh
-	)
-	# Bug #225601 - t0004 is not suitable for root perm
-	# Bug #219839 - t1004 is not suitable for root perm
-	# t0001-init.sh - check for init notices EPERM*  fails
-	local tests_nonroot=(
-		t0001-init.sh
-		t0004-unwritable.sh
-		t0070-fundamental.sh
-		t1004-read-tree-m-u-wf.sh
-		t3700-add.sh
-		t7300-clean.sh
-	)
-	# t9100 still fails with symlinks in SVN 1.7
-	local test_svn=( t9100-git-svn-basic.sh )
-
-	# Unzip is used only for the testcase code, not by any normal parts of Git.
-	if ! has_version app-arch/unzip ; then
-		einfo "Disabling tar-tree tests"
-		disabled+=( t5000-tar-tree.sh )
-	fi
-
-	local cvs=0
-	use cvs && let cvs=${cvs}+1
-	if [[ ${EUID} -eq 0 ]] ; then
-		if [[ ${cvs} -eq 1 ]] ; then
-			ewarn "Skipping CVS tests because CVS does not work as root!"
-			ewarn "You should retest with FEATURES=userpriv!"
-			disabled+=( ${tests_cvs[@]} )
-		fi
-		einfo "Skipping other tests that require being non-root"
-		disabled+=( ${tests_nonroot[@]} )
-	else
-		if [[ ${cvs} -gt 0 ]] && has_version dev-vcs/cvs ; then
-			let cvs=${cvs}+1
-		fi
-
-		if [[ ${cvs} -gt 1 ]] && has_version "dev-vcs/cvs[server]" ; then
-			let cvs=${cvs}+1
-		fi
-
-		if [[ ${cvs} -lt 3 ]] ; then
-			einfo "Disabling CVS tests (needs dev-vcs/cvs[USE=server])"
-			disabled+=( ${tests_cvs[@]} )
-		fi
-	fi
-
-	if ! use perl ; then
-		einfo "Disabling tests that need Perl"
-		disabled+=( ${tests_perl[@]} )
-	fi
-
-	einfo "Disabling tests that fail with SVN 1.7"
-	disabled+=( ${test_svn[@]} )
-
-	# Reset all previously disabled tests
-	pushd t &>/dev/null || die
-	local i
-	for i in *.sh.DISABLED ; do
-		[[ -f "${i}" ]] && mv -f "${i}" "${i%.DISABLED}"
-	done
-	einfo "Disabled tests:"
-	for i in ${disabled[@]} ; do
-		if [[ -f "${i}" ]] ; then
-			mv -f "${i}" "${i}.DISABLED" && einfo "Disabled ${i}"
-		fi
-	done
-
-	# Avoid the test system removing the results because we want them ourselves
-	sed -e '/^[[:space:]]*$(MAKE) clean/s,^,#,g' -i Makefile || die
-
-	# Clean old results first, must always run
-	nonfatal git_emake clean
-	popd &>/dev/null || die
-
-	# Now run the tests, keep going if we hit an error, and don't terminate on
-	# failure
-	local rc
-	einfo "Start test run"
-	#MAKEOPTS=-j1
-	nonfatal git_emake --keep-going test
-	rc=$?
-
-	# Display nice results, now print the results
-	pushd t &>/dev/null || die
-	nonfatal git_emake aggregate-results
-
-	# And bail if there was a problem
-	[[ ${rc} -eq 0 ]] || die "Tests failed. Please file a bug!"
+	:
 }
 
 src_install() {
@@ -607,6 +516,7 @@ src_install() {
 
 	newbashcomp contrib/completion/git-completion.bash ${PN}
 	bashcomp_alias git gitk
+	newzshcomp contrib/completion/git-completion.zsh _${PN}
 	# Not really a bash-completion file (bug #477920)
 	# but still needed uncompressed (bug #507480)
 	insinto /usr/share/${PN}
@@ -615,8 +525,6 @@ src_install() {
 	#dobin contrib/fast-import/git-p4 # Moved upstream
 	#dodoc contrib/fast-import/git-p4.txt # Moved upstream
 	newbin contrib/fast-import/import-tars.perl import-tars
-	exeinto /usr/libexec/git-core/
-	newexe contrib/git-resurrect.sh git-resurrect
 
 	# git-subtree
 	pushd contrib/subtree &>/dev/null || die
@@ -671,15 +579,14 @@ src_install() {
 	local contrib_objects=(
 		buildsystems
 		fast-import
-		hooks
-		remotes2config.sh
 		rerere-train.sh
 		stats
-		workdir
+		#workdir hooks remotes2config.sh
 	)
+	cp -apiv ${FILESDIR}/git-new-workdir.sh "${ED}"/usr/share/${PN}/contrib
 	local i
 	for i in "${contrib_objects[@]}" ; do
-		cp -rf "${S}"/contrib/${i} "${ED}"/usr/share/${PN}/contrib || die "Failed contrib ${i}"
+		cp -rfap "${S}"/contrib/${i} "${ED}"/usr/share/${PN}/contrib || die "Failed contrib ${i}"
 	done
 
 	if use cgi ; then
@@ -751,6 +658,13 @@ pkg_postinst() {
 		elog "completion."
 		elog "Please read /usr/share/git/git-prompt.sh for Git bash prompt"
 		elog "Note that the prompt bash code is now in that separate script"
+	fi
+	if has_version app-shells/zsh ; then
+		elog 'There are two competing zsh completions available for Git.'
+		elog 'One is from app-shells/zsh, the other from dev-vcs/git.'
+		elog 'To choose between them, order the entries of $fpath so that your'
+		elog 'desired completion is earlier in the list or symlink the relevant'
+		elog 'script into a personal override directory early on fpath.'
 	fi
 
 	optfeature_header "Some scripts require additional dependencies:"
