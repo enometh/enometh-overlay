@@ -1,0 +1,25 @@
+From 0f5560348b699940a8a2b6d0ee0d19eaae5de82a Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Fri, 13 Nov 2026 17:18:04 +0530
+Subject: [PATCH 3/4] meson: install cron scripts under sysconfdir not /etc
+
+---
+ meson.build | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/meson.build b/meson.build
+index cae0564..8ceb558 100644
+--- a/meson.build
++++ b/meson.build
+@@ -60,7 +60,7 @@ meson.add_install_script('mkdir.sh', fs.parent(dbfile))
+ 
+ if get_option('install_cron')
+ 	install_data(update_script,
+-		install_dir: '/etc/cron.daily',
++		install_dir: get_option('sysconfdir') + '/cron.daily',
+ 		rename: 'plocate')
+ endif
+ install_man('plocate.1')
+-- 
+2.56.1
+

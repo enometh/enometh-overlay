@@ -1,0 +1,36 @@
+From 545f539af0da0cb3f8054bac8651ee7cdae51ebe Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Fri, 13 Nov 2026 17:18:04 +0530
+Subject: [PATCH 4/4] meson: put UPDATEDB_CONF under sysonfdir instead of /etc
+
+- install updatdeb.conf as updatedb.plocate.conf
+- install man updatedb.5 as updatedb.plocate.5
+---
+ meson.build | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index 8ceb558..49c8afc 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,7 +1,7 @@
+ project('plocate', 'cpp', default_options: ['buildtype=debugoptimized','cpp_std=c++17'], version: '1.1.25')
+ 
+ add_project_arguments('-DGROUPNAME="' + get_option('locategroup') + '"', language: 'cpp')
+-add_project_arguments('-DUPDATEDB_CONF="/etc/updatedb.conf"', language: 'cpp')
++add_project_arguments('-DUPDATEDB_CONF="' + get_option('sysconfdir') + '/updatedb.plocate.conf"', language: 'cpp')
+ dbfile = join_paths(get_option('sharedstatedir'), get_option('dbpath'))
+ add_project_arguments('-DDBFILE="' + dbfile + '"', language: 'cpp')
+ add_project_arguments('-DPACKAGE_NAME="plocate"', language: 'cpp')
+@@ -72,7 +72,7 @@ updatedb_man = configure_file(input: 'updatedb.8.in',
+ install_man(updatedb_man)
+ 
+ updatedb_conf_man = configure_file(input: 'updatedb.conf.5.in',
+-               output: 'updatedb.conf.5',
++               output: 'updatedb.plocate.conf.5',
+                configuration: conf_data)
+ install_man(updatedb_conf_man)
+ 
+-- 
+2.56.1
+
