@@ -1,4 +1,4 @@
-# Copyright 2025 Gentoo Authors
+# Copyright 2025-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 #
 #   Time-stamp: <>
@@ -8,9 +8,10 @@
 #   Copyright (C) 2025 Madhu.  All Rights Reserved.
 #
 # ;madhu 250820 3.2.20
+# ;madhu 261210 3.4.22 USE_GIT=false
 
 EAPI=8
-USE_GIT=true
+USE_GIT=false
 
 inherit cmake-multilib dot-a
 
@@ -30,11 +31,11 @@ fi
 
 LICENSE="ZLIB"
 SLOT="0"
-KEYWORDS="amd64 ~arm ~arm64 ~hppa ~ppc ~ppc64 ~riscv ~sparc x86"
+KEYWORDS="~amd64 ~arm ~arm64 ~hppa ~loong ~ppc ~ppc64 ~riscv ~sparc ~x86"
 
 IUSE="
-	X alsa aqua dbus doc ibus io-uring jack kms opengl oss pipewire
-	pulseaudio sndio test udev usb vulkan wayland
+	X alsa aqua bidi dbus doc ibus io-uring jack kms opengl oss
+	pipewire pulseaudio sndio test udev usb vulkan wayland
 	cpu_flags_ppc_altivec cpu_flags_x86_avx cpu_flags_x86_avx2
 	cpu_flags_x86_avx512f cpu_flags_x86_mmx cpu_flags_x86_sse
 	cpu_flags_x86_sse2 cpu_flags_x86_sse3 cpu_flags_x86_sse4_1
@@ -61,8 +62,10 @@ RDEPEND="
 		x11-libs/libXfixes[${MULTILIB_USEDEP}]
 		x11-libs/libXi[${MULTILIB_USEDEP}]
 		x11-libs/libXrandr[${MULTILIB_USEDEP}]
+		x11-libs/libXtst[${MULTILIB_USEDEP}]
 	)
 	alsa? ( media-libs/alsa-lib[${MULTILIB_USEDEP}] )
+	bidi? ( dev-libs/fribidi[${MULTILIB_USEDEP}] )
 	dbus? ( sys-apps/dbus[${MULTILIB_USEDEP}] )
 	ibus? ( app-i18n/ibus )
 	io-uring? ( sys-libs/liburing:=[${MULTILIB_USEDEP}] )
@@ -101,7 +104,7 @@ BDEPEND="
 	wayland? ( dev-util/wayland-scanner )
 "
 
-PATCHES=( ${FILESDIR}/3.2.20-src-io-io_uring-SDL_asyncio_liburing.c-include-sys-s.patch )
+CMAKE_QA_COMPAT_SKIP=1 #964577
 
 src_prepare() {
 	cmake_src_prepare
@@ -117,8 +120,9 @@ src_configure() {
 	local mycmakeargs=(
 		-DSDL_ASSERTIONS=disabled
 		-DSDL_DBUS=$(usex dbus)
-		-DSDL_DEPS_SHARED=no # link rather than dlopen() where possible
+		-DSDL_FRIBIDI=$(usex bidi)
 		-DSDL_LIBURING=$(usex io-uring)
+		-DSDL_DEPS_SHARED=no # link rather than dlopen() where possible
 		-DSDL_RPATH=no
 		-DSDL_STATIC=no
 		-DSDL_TESTS=$(usex test)
@@ -140,6 +144,7 @@ src_configure() {
 		-DSDL_COCOA=$(usex aqua)
 		-DSDL_DIRECTX=no
 		-DSDL_KMSDRM=$(usex kms)
+		-DSDL_LIBTHAI=no # not packaged
 		-DSDL_OPENGL=$(usex opengl)
 		-DSDL_OPENGLES=$(usex opengl)
 		-DSDL_OPENVR=$(usex opengl) # only dependency is libglvnd
