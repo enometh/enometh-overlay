@@ -1,0 +1,29 @@
+From 7bb3f668eb7b1c33faefc50918505768f09cd8f3 Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Fri, 11 Dec 2026 11:35:10 +0530
+Subject: [PATCH] gtk/gtkwindow.c: (drag_gesture_begin_cb): avoid arithmetic in
+ implicit error double->int
+
+---
+ gtk/gtkwindow.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/gtk/gtkwindow.c b/gtk/gtkwindow.c
+index 7572bf1..d336978 100644
+--- a/gtk/gtkwindow.c
++++ b/gtk/gtkwindow.c
+@@ -1583,8 +1583,9 @@ drag_gesture_begin_cb (GtkGestureDrag *gesture,
+   sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
+   event = gtk_gesture_get_last_event (GTK_GESTURE (gesture), sequence);
+ 
+-  if (!event)
+-    return;
++  if (!event) return;
++
++  if (isnan(x) || isnan(y)) return;
+ 
+   region = get_active_region_type (window, (GdkEventAny*) event, x, y);
+ 
+-- 
+2.56.1
+

@@ -13,6 +13,7 @@
 # ;madhu 211005 3.24.29
 # ;madhu 230902 3.24.38 -- from mv-overlay, fix sysprof-capture-3 in meson.build to say static: false to avoid relocation link failures with libz.a
 # ;madhu 260125 3.24.51 (upstream dropped + in 3.24.48). needs a patch to meson.eclass to generate an entry for cusp-config when creating file it passes to meson with --cross-file.
+# ;madhu 261211 3.24.52 -- retard meson install generates documents for both mulitlibs
 
 EAPI=8
 
@@ -25,6 +26,7 @@ SRC_URI="${SRC_URI-}"
 
 LICENSE="LGPL-2+"
 SLOT="3"
+KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~mips ppc ppc64 ~riscv ~s390 ~sparc x86 ~x64-solaris"
 IUSE="adwaita-icon-theme aqua atk-bridge broadway cloudproviders colord cups examples gtk-doc +introspection sysprof test vim-syntax wayland +X xinerama"
 REQUIRED_USE="
 	|| ( aqua wayland X )
@@ -32,8 +34,6 @@ REQUIRED_USE="
 	xinerama? ( X )
 "
 RESTRICT="!test? ( test )"
-
-KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~mips ppc ppc64 ~riscv ~s390 ~sparc x86 ~x64-solaris"
 
 COMMON_DEPEND="
 	>=dev-libs/fribidi-0.19.7[${MULTILIB_USEDEP}]
@@ -47,6 +47,7 @@ COMMON_DEPEND="
 	>=x11-libs/pango-1.44.0[introspection?,${MULTILIB_USEDEP}]
 	x11-misc/shared-mime-info
 
+	broadway? ( virtual/zlib:=[${MULTILIB_USEDEP}] )
 	cloudproviders? ( net-libs/libcloudproviders[${MULTILIB_USEDEP}] )
 	colord? ( >=x11-misc/colord-0.1.9:0=[${MULTILIB_USEDEP}] )
 	cups? ( >=net-print/cups-2.0[${MULTILIB_USEDEP}] )
@@ -86,10 +87,10 @@ PDEPEND="
 	!adwaita-icon-theme? ( x11-themes/hicolor-icon-theme virtual/freedesktop-icon-theme )
 	vim-syntax? ( app-vim/gtk-syntax )
 "
+# 	dev-libs/gobject-introspection-common
 BDEPEND="
 	app-text/docbook-xml-dtd:4.1.2
 	app-text/docbook-xsl-stylesheets
-	dev-libs/gobject-introspection-common
 	dev-libs/libxslt
 	>=dev-util/gdbus-codegen-2.80.5-r1
 	dev-util/glib-utils
@@ -116,6 +117,8 @@ PATCHES=(
 	"${FILESDIR}"/${PN}-atk-bridge-meson_options.txt.patch
 	"${FILESDIR}"/${PN}-atk-bridge-gtkaccessibility.patch
 	"${FILESDIR}"/${PN}-fix-sysprof-relocation.patch
+	"${FILESDIR}"/gtk-3.24.52-fix-xaxis-width-crash.patch
+	"${FILESDIR}"/gtk-3.24.52-fix-drag-gesture-crash.patch
 )
 
 src_prepare() {
@@ -140,6 +143,9 @@ src_prepare() {
 			-e "/^xfails =/a 'border-image-excess-size.ui'," \
 			testsuite/reftests/meson.build || die
 	fi
+
+#	# Don't use -Werror, bug #974693
+#	sed -e '/-Werror=/d' -i meson.build || die
 }
 
 multilib_src_configure() {
@@ -174,7 +180,8 @@ multilib_src_compile() {
 }
 
 multilib_src_test() {
-	virtx dbus-run-session meson test -C "${BUILD_DIR}" --timeout-multiplier 4 || die
+	xdg_environment_reset
+	virtx dbus-run-session meson test -C "${BUILD_DIR}" --timeout-multiplier 4 --print-errorlogs || die
 }
 
 multilib_src_install() {
@@ -186,6 +193,7 @@ multilib_src_install_all() {
 	doins "${FILESDIR}"/settings.ini
 	# Skip README.win32.md that would get installed by default
 	DOCS=( NEWS README.md )
+	# echo MADHU PWD $(pwd)
 	einstalldocs
 }
 
@@ -202,7 +210,7 @@ pkg_preinst() {
 			touch "${ED}${cache}" || die
 		fi
 	}
-	multilib_parallel_foreach_abi multilib_pkg_preinst
+	multilib_foreach_abi multilib_pkg_preinst
 }
 
 pkg_postinst() {
@@ -212,7 +220,7 @@ pkg_postinst() {
 		gnome2_query_immodules_gtk3 \
 			|| die "Update immodules cache failed (for ${ABI})"
 	}
-	multilib_parallel_foreach_abi multilib_pkg_postinst
+	multilib_foreach_abi multilib_pkg_postinst
 
 	if ! has_version "app-text/evince"; then
 		elog "Please install app-text/evince for print preview functionality."

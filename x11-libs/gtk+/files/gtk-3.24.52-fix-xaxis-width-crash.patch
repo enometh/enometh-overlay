@@ -1,0 +1,26 @@
+From 7d9b3ab10bc2bd0ca73c3afd6b7ac9be4fa902d2 Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Fri, 11 Dec 2026 00:07:38 +0530
+Subject: [PATCH] gdk/gdkdevice.c: (_gdk_device_translate_axis): avoid division
+ by zero
+
+---
+ gdk/gdkdevice.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/gdk/gdkdevice.c b/gdk/gdkdevice.c
+index 601cbd0..c7365a3 100644
+--- a/gdk/gdkdevice.c
++++ b/gdk/gdkdevice.c
+@@ -1853,6 +1853,8 @@ _gdk_device_translate_axis (GdkDevice *device,
+     return FALSE;
+ 
+   axis_width = axis_info.max_value - axis_info.min_value;
++  if (axis_width == 0)
++    return FALSE;
+   out = (axis_info.max_axis * (value - axis_info.min_value) +
+          axis_info.min_axis * (axis_info.max_value - value)) / axis_width;
+ 
+-- 
+2.56.1
+
