@@ -1,0 +1,68 @@
+From 6e3e5e252bef678f0219ad58e605631738b4145f Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Thu, 10 Dec 2026 16:19:57 +0530
+Subject: [PATCH] cmake: fix multilib pkgconfig install locations
+
+---
+ CMakeLists.txt    | 22 ++--------------------
+ liblomse.pc.cmake |  4 ++--
+ 2 files changed, 4 insertions(+), 22 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2436c23..5e79f75 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -118,16 +118,6 @@
+ #   You can change the install location by running cmake like this:
+ #       cmake -DCMAKE_INSTALL_PREFIX=/new/install/prefix ...
+ #
+-# LOMSE_PKG_CONFIG_INSTALL  (Default "/usr/lib/pkgconfig")
+-# 	As part of the Lomse instalation process, a pkg-config file, named
+-#	liblomse.pc, is installed. The default location is "/usr/lib/pkgconfig".
+-#	You can change this default location by using the option
+-#	-DLOMSE_PKG_CONFIG_INSTALL=/new/pkgconfig/path. For instance:
+-#   	cmake -DLOMSE_PKG_CONFIG_INSTALL=/usr/lib/x86_64-linux-gnu/pkgconfig [...]
+-#
+-#
+-#
+-#
+ #
+ # ---------------------------------------------------------------------------
+ # Dependencies from external libraries
+@@ -1051,17 +1041,9 @@ install(FILES
+         DESTINATION "${LOMSE_INCLUDEDIR}" )
+ 
+ 
+-#----------------------------------------------------------------------------
+-# create and install the pkg-config file: liblomse.pc
+-#
+-# By default, pkg-config file will be installed in /usr/lib/pkgconfig
+-# You can change the install location by running cmake like this:
+-#
+-#   cmake -DLOMSE_PKG_CONFIG_INSTALL=/new/install/path
+-#
+-
++# relative to CMAKE_INSTALL_PREFIX
+ if(NOT DEFINED LOMSE_PKG_CONFIG_INSTALL)
+-    set( LOMSE_PKG_CONFIG_INSTALL "/usr/lib/pkgconfig" )
++    set( LOMSE_PKG_CONFIG_INSTALL "${CMAKE_INSTALL_LIBDIR}/pkgconfig" )
+ endif()
+ 
+ set(prefix ${CMAKE_INSTALL_PREFIX})
+diff --git a/liblomse.pc.cmake b/liblomse.pc.cmake
+index 617939c..c740c3c 100644
+--- a/liblomse.pc.cmake
++++ b/liblomse.pc.cmake
+@@ -1,7 +1,7 @@
+ # pkg-config source file
+ 
+-libdir=@LOMSE_LIBDIR@
+-includedir=@LOMSE_INCLUDEDIR@
++libdir=@CMAKE_INSTALL_PREFIX@/@LOMSE_LIBDIR@
++includedir=@CMAKE_INSTALL_PREFIX@/@LOMSE_INCLUDEDIR@
+ 
+ Name: liblomse
+ Description: LenMus open music score edition library
+-- 
+2.56.1
+

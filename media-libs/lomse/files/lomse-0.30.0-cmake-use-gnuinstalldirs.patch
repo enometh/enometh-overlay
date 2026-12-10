@@ -1,0 +1,54 @@
+From a1fd96a14135f8c993e0e5d420d742d6627dc7f6 Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Thu, 10 Dec 2026 12:54:38 +0530
+Subject: [PATCH] cmake: use GNUInstallDirs for multilib
+
+- include GNUInstallDirs, use CMAKE_INSTALL_LIBDIR and
+CMAKE_INSTALL_INCLUDEDIR as DESTINATION of the install cmd.
+- get rid of bogus ln -fs install section which causes sandbox
+violation
+---
+ CMakeLists.txt | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 90f12bf..2436c23 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -239,6 +239,9 @@ project(lomse)
+ # uncomment for debugging
+ #set(CMAKE_VERBOSE_MAKEFILE on)
+ 
++
++include(GNUInstallDirs)
++
+ # main directories 
+ set( LOMSE_ROOT_DIR  ${CMAKE_CURRENT_SOURCE_DIR} )
+ set( LOMSE_SRC_DIR  ${LOMSE_ROOT_DIR}/src )
+@@ -555,8 +558,8 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT
+     endif()
+ endif()
+ message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}" )
+-set(LOMSE_LIBDIR        ${CMAKE_INSTALL_PREFIX}/lib)
+-set(LOMSE_INCLUDEDIR    ${CMAKE_INSTALL_PREFIX}/include/lomse )
++set(LOMSE_LIBDIR        ${CMAKE_INSTALL_LIBDIR})
++set(LOMSE_INCLUDEDIR    ${CMAKE_INSTALL_INCLUDEDIR}/lomse )
+ 
+ 
+ 
+@@ -990,10 +993,12 @@ if( UNIX )
+     install( TARGETS ${LOMSE_SHARED} LIBRARY DESTINATION ${LOMSE_LIBDIR} )
+ 
+     #create symlink to library
++    if(false)
+ 	install( CODE
+         "EXECUTE_PROCESS(COMMAND ln -fs ${CMAKE_INSTALL_PREFIX}/lib/${LOMSE_SHARED} 
+                                         ${CMAKE_INSTALL_PREFIX}/lib/liblomse.so )" 
+     )
++    endif()
+ 
+ elseif( WIN32 )
+     #For Windows force to install Bravura font
+-- 
+2.56.1
+

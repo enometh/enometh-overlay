@@ -1,0 +1,25 @@
+From 8f0b0dccb28a22365e6de8be3dd7b97312b8950d Mon Sep 17 00:00:00 2001
+From: Madhu <enometh@net.meer>
+Date: Thu, 10 Dec 2026 12:09:31 +0530
+Subject: [PATCH] include/lomse_id_assigner.h: include <sstream> (for recent
+ gcc)
+
+---
+ include/lomse_id_assigner.h | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/include/lomse_id_assigner.h b/include/lomse_id_assigner.h
+index 8098663..3078c81 100644
+--- a/include/lomse_id_assigner.h
++++ b/include/lomse_id_assigner.h
+@@ -14,6 +14,7 @@
+ 
+ #include <map>
+ #include <unordered_map>
++#include <sstream>
+ #include <string>
+ 
+ namespace lomse
+-- 
+2.56.1
+
