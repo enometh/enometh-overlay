@@ -1,26 +1,37 @@
-From 7bb3f668eb7b1c33faefc50918505768f09cd8f3 Mon Sep 17 00:00:00 2001
+From a76baaba86d5aa46e73df0d7e8d584848fbf120a Mon Sep 17 00:00:00 2001
 From: Madhu <enometh@net.meer>
 Date: Fri, 11 Dec 2026 11:35:10 +0530
-Subject: [PATCH] gtk/gtkwindow.c: (drag_gesture_begin_cb): avoid arithmetic in
- implicit error double->int
+Subject: [PATCH] gtk/gtkwindow.c: avoid segfaults double->int when numbers are
+ nans
 
+* gtk/gtkwindow.c: (drag_gesture_begin_cb,
+  multipress_gesture_pressed_cb): avoid arithmetic in implicit error
+  double->int
 ---
- gtk/gtkwindow.c | 5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
+ gtk/gtkwindow.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
 
 diff --git a/gtk/gtkwindow.c b/gtk/gtkwindow.c
-index 7572bf1..d336978 100644
+index 7572bf1..49a0733 100644
 --- a/gtk/gtkwindow.c
 +++ b/gtk/gtkwindow.c
-@@ -1583,8 +1583,9 @@ drag_gesture_begin_cb (GtkGestureDrag *gesture,
+@@ -1483,8 +1483,7 @@ multipress_gesture_pressed_cb (GtkGestureMultiPress *gesture,
+   button = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (gesture));
+   event = gtk_gesture_get_last_event (GTK_GESTURE (gesture), sequence);
+ 
+-  if (!event)
+-    return;
++  if (!event) return;   if (isnan(x) || isnan(y)) return;
+ 
+   if (n_press > 1)
+     gtk_gesture_set_state (priv->drag_gesture, GTK_EVENT_SEQUENCE_DENIED);
+@@ -1583,8 +1582,7 @@ drag_gesture_begin_cb (GtkGestureDrag *gesture,
    sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
    event = gtk_gesture_get_last_event (GTK_GESTURE (gesture), sequence);
  
 -  if (!event)
 -    return;
-+  if (!event) return;
-+
-+  if (isnan(x) || isnan(y)) return;
++  if (!event) return;   if (isnan(x) || isnan(y)) return;
  
    region = get_active_region_type (window, (GdkEventAny*) event, x, y);
  
