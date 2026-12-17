@@ -1,4 +1,4 @@
-# Copyright 1999-2025 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 #
 #   Time-stamp: <2025-01-21 18:03:49 IST>
@@ -32,9 +32,11 @@
 # ;madhu 240507 255.0_pre loses merged-usr, git patches installation of emptydirs, udev_reload
 # ;madhu 250121 255.5-r1 v255-pre-70-g1da78237, fix jinja2 in deps
 # ;madhu 250603 255.5-r2 v255.17-66-g712c0ff6d
+# ;madhu 261217 255.27 v255.27-24-gfef8fb5e5
+
 EAPI=8
 USE_GIT=true
-PYTHON_COMPAT=( python3_{9..13} )
+PYTHON_COMPAT=( python3_{9..14} )
 
 if ${USE_GIT}; then
 	inherit git-r3
@@ -42,9 +44,10 @@ if ${USE_GIT}; then
 	EGIT_REPO_URI="https://github.com/elogind/elogind.git"
 	EGIT_SUBMODULES=()
 	SRC_URI=
+	EGIT_CLONE_TYPE="shallow"
 else
-	SRC_URI="https://github.com/${PN}/${PN}/archive/v${PV}.tar.gz -> ${P}.tar.gz"
-	KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~mips ppc ppc64 ~riscv ~s390 sparc x86"
+	SRC_URI="https://github.com/${PN}/${PN}/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+	KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~loong ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86"
 fi
 
 inherit eapi9-ver linux-info meson pam python-any-r1 udev xdg-utils
@@ -55,7 +58,7 @@ HOMEPAGE="https://github.com/elogind/elogind"
 LICENSE="CC0-1.0 LGPL-2.1+ public-domain"
 SLOT="0"
 IUSE="+acl audit +cgroup-hybrid debug doc +pam +policykit selinux efi test"
-KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~mips ppc ppc64 ~riscv ~s390 sparc x86"
+KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~loong ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86"
 RESTRICT="!test? ( test )"
 
 BDEPEND="
@@ -76,6 +79,7 @@ DEPEND="
 	pam? ( sys-libs/pam )
 	selinux? ( sys-libs/libselinux )
 "
+#	>=sys-apps/systemd-utils-255.7-r4[udev]
 RDEPEND="${DEPEND}
 	!sys-apps/systemd
 "
